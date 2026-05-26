@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Workflow Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #0e0f13;
+  --surface: #16181f;
+  --surface2: #1e2029;
+  --surface3: #252834;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f1f5;
+  --text2: #8b8fa8;
+  --text3: #555a72;
+  --accent: #7c6df0;
+  --accent2: #a395f5;
+  --green: #3ecf8e;
+  --green-bg: rgba(62,207,142,0.1);
+  --amber: #f0a035;
+  --amber-bg: rgba(240,160,53,0.1);
+  --red: #f05252;
+  --red-bg: rgba(240,82,82,0.1);
+  --purple-bg: rgba(124,109,240,0.12);
+  --gold: #f0c040;
+  --gold-bg: rgba(240,192,64,0.12);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:50}
+.header-left{display:flex;align-items:center;gap:12px}
+.logo{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo svg{width:16px;height:16px;fill:white}
+.brand{font-size:15px;font-weight:600;letter-spacing:-0.3px}
+.brand span{color:var(--accent2)}
+.user-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:20px;padding:5px 12px 5px 6px;cursor:pointer;transition:background 0.15s}
+.user-pill:hover{background:var(--surface3)}
+.user-av{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+.user-name{font-size:13px;font-weight:500}
+.admin-badge{font-size:10px;padding:2px 7px;border-radius:10px;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(240,192,64,0.3);font-weight:600;letter-spacing:0.3px}
+.header-right{display:flex;gap:8px;align-items:center}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:1.5rem 2rem 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+.stat-val{font-size:24px;font-weight:600;letter-spacing:-0.5px}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:3px}
+
+/* PROGRESS BAR */
+.progress-section{padding:1rem 2rem;display:flex;align-items:center;gap:12px}
+.prog-track{flex:1;height:4px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.prog-fill{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width 0.5s ease}
+.prog-label{font-size:12px;color:var(--text2);white-space:nowrap}
+
+/* TOOLBAR */
+.toolbar{padding:0 2rem 1rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;flex:1;min-width:180px}
+.search-box svg{width:14px;height:14px;flex-shrink:0;opacity:0.4}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%;font-family:'DM Sans',sans-serif}
+.search-box input::placeholder{color:var(--text3)}
+select.filter{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;cursor:pointer}
+select.filter:hover{border-color:var(--border2)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;transition:all 0.15s;white-space:nowrap}
+.btn:hover{background:var(--surface3);border-color:var(--border2)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:white}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-gold{background:var(--gold-bg);border-color:rgba(240,192,64,0.4);color:var(--gold)}
+.btn-gold:hover{background:rgba(240,192,64,0.2)}
+.btn svg{width:14px;height:14px}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+
+/* TABLE */
+.table-wrap{padding:0 2rem 2rem}
+.tbl-container{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--surface2)}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:0;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr.data-row:hover td{background:rgba(255,255,255,0.02)}
+td .cell{padding:10px 14px;display:flex;align-items:center}
+
+/* EDITABLE CELLS */
+.editable{cursor:text;border-radius:4px;transition:background 0.12s;min-width:20px}
+.editable:hover{background:var(--surface3)}
+.editable:focus{outline:2px solid var(--accent);background:var(--surface3);border-radius:4px}
+[contenteditable="true"]:empty:before{content:attr(data-placeholder);color:var(--text3);pointer-events:none}
+.no-edit{cursor:default !important;pointer-events:none}
+
+/* STAGE BADGE */
+.stage-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;transition:opacity 0.1s;white-space:nowrap;border:none;font-family:'DM Sans',sans-serif}
+.stage-badge:hover{opacity:0.8}
+.stage-badge.no-edit{cursor:default}
+.s-research{background:rgba(139,143,168,0.15);color:#8b8fa8}
+.s-ideation{background:rgba(124,109,240,0.15);color:#a395f5}
+.s-basic3d{background:rgba(56,189,248,0.15);color:#67d4fa}
+.s-final3d{background:rgba(240,160,53,0.15);color:#f0a035}
+.s-material{background:rgba(248,113,113,0.15);color:#fb8585}
+.s-render{background:rgba(168,85,247,0.15);color:#c084fc}
+.s-complete{background:var(--green-bg);color:var(--green)}
+
+/* STATUS */
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-label{font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.status-label.no-edit{cursor:default}
+.st-done{color:var(--green)}.st-done .status-dot{background:var(--green)}
+.st-active{color:var(--accent2)}.st-active .status-dot{background:var(--accent2)}
+.st-pending{color:var(--text3)}.st-pending .status-dot{background:var(--text3)}
+.st-blocked{color:var(--red)}.st-blocked .status-dot{background:var(--red)}
+
+/* MEMBER CHIPS */
+.member-chips{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.m-chip{display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:500}
+.m-chip .remove{cursor:pointer;opacity:0.5;margin-left:2px;font-size:13px;line-height:1}
+.m-chip .remove:hover{opacity:1}
+.add-member-btn{width:20px;height:20px;border-radius:50%;background:var(--surface3);border:1px dashed var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--text3);transition:all 0.15s;flex-shrink:0}
+.add-member-btn:hover{background:var(--purple-bg);border-color:var(--accent);color:var(--accent)}
+
+/* ITEM CODE */
+.item-code-cell{font-family:'DM Mono',monospace;font-size:12px;color:var(--green);background:var(--green-bg);padding:3px 9px;border-radius:4px;cursor:text;border:1px solid transparent;transition:all 0.12s}
+.item-code-cell:hover{border-color:var(--green);background:rgba(62,207,142,0.15)}
+.item-code-cell:focus{outline:none;border-color:var(--green);background:rgba(62,207,142,0.15)}
+.item-code-cell[data-empty="true"]{background:var(--surface3);color:var(--text3);border:1px dashed var(--border2)}
+.item-code-cell[data-empty="true"]:hover{border-color:var(--accent);color:var(--text2)}
+
+/* PROGRESS MINI */
+.prog-mini{width:60px;height:4px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.prog-mini-fill{height:4px;border-radius:4px;transition:width 0.3s}
+
+/* PAGER */
+.pager{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text3)}
+.pager-btns{display:flex;gap:6px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity 0.2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:420px;max-width:95vw;padding:1.5rem;transform:translateY(8px);transition:transform 0.2s;max-height:90vh;overflow-y:auto}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:1.25rem;color:var(--text)}
+.field{margin-bottom:14px}
+.field label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border 0.15s}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap}
+.m-chip-sel{padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border2);color:var(--text2);background:var(--surface2);transition:all 0.12s;font-family:'DM Sans',sans-serif}
+.m-chip-sel.active{background:var(--purple-bg);border-color:var(--accent);color:var(--accent2)}
+.modal-footer{display:flex;gap:8px;margin-top:1.5rem;justify-content:flex-end}
+.del-btn{margin-right:auto;color:var(--red);border-color:rgba(240,82,82,0.3);background:transparent}
+.del-btn:hover{background:var(--red-bg)}
+.err-msg{font-size:12px;color:var(--red);margin-top:5px;display:none}
+.err-msg.show{display:block}
+
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.login-card{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:2.5rem;width:400px;max-width:95vw}
+.login-logo{width:52px;height:52px;background:var(--accent);border-radius:14px;margin:0 auto 1.25rem;display:flex;align-items:center;justify-content:center}
+.login-logo svg{width:26px;height:26px;fill:white}
+.login-title{font-size:22px;font-weight:700;margin-bottom:6px;letter-spacing:-0.5px;text-align:center}
+.login-sub{font-size:13px;color:var(--text3);margin-bottom:2rem;text-align:center}
+.login-tabs{display:flex;gap:4px;background:var(--surface2);border-radius:8px;padding:4px;margin-bottom:1.5rem}
+.login-tab{flex:1;padding:7px;text-align:center;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text3);transition:all 0.15s;border:none;background:none;font-family:'DM Sans',sans-serif}
+.login-tab.active{background:var(--surface3);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.3)}
+.pw-toggle{position:relative}
+.pw-toggle input{padding-right:40px}
+.pw-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text3);background:none;border:none;padding:0;display:flex;align-items:center}
+.pw-eye:hover{color:var(--text2)}
+.user-select-list{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem;max-height:220px;overflow-y:auto}
+.login-user-btn{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);width:100%}
+.login-user-btn:hover{background:var(--surface3);border-color:var(--border2)}
+.login-user-btn.admin-user{border-color:rgba(240,192,64,0.3);background:rgba(240,192,64,0.06)}
+.login-user-btn.admin-user:hover{background:rgba(240,192,64,0.12)}
+.divider{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px;margin:1rem 0}
+.divider:before,.divider:after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 16px;font-size:13px;z-index:999;opacity:0;transform:translateY(8px);transition:all 0.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* STAGE PIPELINE */
+.stage-pipeline{display:flex;gap:4px;align-items:center;margin-bottom:1.5rem;overflow-x:auto;padding-bottom:4px}
+.pipe-step{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.pipe-dot{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:500;background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+.pipe-dot.active{background:var(--purple-bg);color:var(--accent2);border-color:var(--accent)}
+.pipe-arrow{color:var(--text3);font-size:12px}
+
+/* ADMIN PANEL */
+.admin-panel{padding:0 2rem 2rem}
+.admin-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:1.5rem}
+.admin-section-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface2)}
+.admin-section-title{font-size:13px;font-weight:600;color:var(--text)}
+.users-table th,.users-table td{font-size:12px}
+.users-table td .cell{padding:8px 14px}
+.refresh-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.tabs-row{display:flex;gap:4px;padding:1rem 2rem 0;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:60px;z-index:40}
+.tab-btn{padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--text3);font-family:'DM Sans',sans-serif;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s}
+.tab-btn.active{color:var(--accent2);border-bottom-color:var(--accent)}
+.tab-btn:hover{color:var(--text2)}
+
+/* ANIMATIONS */
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.data-row{animation:fadeIn 0.2s ease}
+
+/* PW FIELD */
+.inline-pw{display:flex;align-items:center;gap:6px}
+.inline-pw input{background:var(--surface2);border:1px solid var(--border2);border-radius:4px;padding:4px 8px;color:var(--text);font-size:12px;font-family:'DM Mono',monospace;width:120px;outline:none}
+.inline-pw input:focus{border-color:var(--accent)}
+
+/* REFRESH BAR */
+.refresh-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:4px 2rem;font-size:11px;color:var(--text3);display:flex;align-items:center;gap:8px}
+
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <div class="login-title">Design Tracker</div>
+    <div class="login-sub">Sign in to continue</div>
+
+    <div class="login-tabs">
+      <button class="login-tab active" id="tab-userlist" onclick="switchLoginTab('userlist')">Select User</button>
+      <button class="login-tab" id="tab-password" onclick="switchLoginTab('password')">Sign In with Password</button>
+    </div>
+
+    <!-- User list tab -->
+    <div id="loginTab-userlist">
+      <div class="user-select-list" id="login-list"></div>
+      <div class="divider">or join as new user</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <div style="flex:1">
+          <div class="field" style="margin:0"><input type="text" id="new-name-input" placeholder="Your name..." maxlength="24" style="width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none"></div>
+        </div>
+        <button class="btn btn-primary" onclick="showSetPassword()">Join →</button>
+      </div>
+      <div id="set-pw-row" style="display:none;margin-top:8px">
+        <div class="field" style="margin-bottom:8px">
+          <label>Set your password</label>
+          <div class="pw-toggle">
+            <input type="password" id="new-pw-input" placeholder="Create a password..." maxlength="50">
+            <button class="pw-eye" onclick="togglePw('new-pw-input',this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <div class="err-msg" id="new-err">Please enter a password</div>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="addAndLogin()">Create Account & Join</button>
+      </div>
+    </div>
+
+    <!-- Password login tab -->
+    <div id="loginTab-password" style="display:none">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="Your name...">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="pw-toggle">
+          <input type="password" id="login-password" placeholder="Your password..." onkeydown="if(event.key==='Enter')doLogin()">
+          <button class="pw-eye" onclick="togglePw('login-password',this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <div class="err-msg" id="login-err">Invalid username or password</div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="doLogin()">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app" style="display:none">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+      <div class="brand">Design <span>Tracker</span></div>
+    </div>
+    <div class="header-right">
+      <span class="refresh-dot" title="Auto-refresh active"></span>
+      <div class="user-pill" onclick="logout()" title="Logout">
+        <div class="user-av" id="header-av"></div>
+        <div class="user-name" id="header-name"></div>
+        <span class="admin-badge" id="admin-badge" style="display:none">ADMIN</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:0.4;margin-left:2px"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="refresh-bar" id="refresh-bar">
+    <span id="cloud-status-icon">🔄</span>
+    <span id="cloud-status-text">Auto-refresh every 15s</span>
+    <span id="last-refresh-label"></span>
+    <button class="btn" style="padding:2px 10px;font-size:11px;margin-left:auto" onclick="manualRefresh()">Refresh Now</button>
+  </div>
+  <div id="setup-banner" style="display:none;background:rgba(240,160,53,0.12);border-bottom:1px solid rgba(240,160,53,0.3);padding:8px 2rem;font-size:12px;color:var(--amber);display:flex;align-items:center;gap:8px">
+    ⚠️ <strong>Local mode</strong> – Data saved only on this browser. Set your <strong>GAS_URL</strong> in the HTML file to sync across all devices using Google Sheets.
+  </div>
+
+  <div class="tabs-row" id="main-tabs">
+    <button class="tab-btn active" onclick="switchTab('tracker')">📋 Tracker</button>
+    <button class="tab-btn" onclick="switchTab('admin')" id="admin-tab-btn" style="display:none">🔐 Admin Panel</button>
+  </div>
+
+  <!-- TRACKER TAB -->
+  <div id="tab-tracker">
+    <div class="stats-row" id="stats-row"></div>
+    <div class="progress-section">
+      <span style="font-size:12px;color:var(--text3)">Overall progress</span>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <span class="prog-label" id="prog-label">0%</span>
+    </div>
+    <div style="padding:0 2rem 0.75rem">
+      <div class="stage-pipeline">
+        <div class="pipe-step"><div class="pipe-dot">Research</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-dot">Ideation</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-dot">Basic 3D</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-dot">Final 3D</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-dot">Material Board</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-dot">Render</div></div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step"><div class="pipe-dot active">Complete ✓</div></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="f-search" placeholder="Search product name or item code..." oninput="applyFilters()">
+      </div>
+      <select class="filter" id="f-member" onchange="applyFilters()"><option value="">All Members</option></select>
+      <select class="filter" id="f-stage" onchange="applyFilters()">
+        <option value="">All Stages</option>
+        <option>Research</option><option>Ideation</option><option>Basic 3D</option><option>Final 3D</option><option>Material Board</option><option>Render</option><option>Complete</option>
+      </select>
+      <select class="filter" id="f-status" onchange="applyFilters()">
+        <option value="">All Status</option>
+        <option value="blocked">🔴 Blocked</option>
+        <option value="active">🟣 In Progress</option>
+        <option value="done">🟢 Done</option>
+        <option value="pending">⚪ Pending</option>
+      </select>
+      <button class="btn" onclick="clearFilters()">Clear</button>
+      <button class="btn btn-primary" id="add-product-btn" onclick="openAddModal()" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Product
+      </button>
+    </div>
+    <div class="table-wrap">
+      <div class="tbl-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:44px">#</th>
+              <th style="min-width:160px">Product Name</th>
+              <th style="min-width:130px">Stage</th>
+              <th style="min-width:110px">Status</th>
+              <th style="min-width:160px">Team Members</th>
+              <th style="min-width:120px">Item Code</th>
+              <th style="min-width:90px">Progress</th>
+              <th style="width:44px" id="edit-col-header"></th>
+            </tr>
+          </thead>
+          <tbody id="tbl-body"></tbody>
+        </table>
+        <div class="pager">
+          <span id="pager-info" style="color:var(--text3)"></span>
+          <div class="pager-btns">
+            <button class="btn" id="btn-prev" onclick="changePage(-1)">← Prev</button>
+            <button class="btn" id="btn-next" onclick="changePage(1)">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN TAB -->
+  <div id="tab-admin" style="display:none">
+    <div class="admin-panel" style="padding-top:1.5rem">
+
+      <!-- Export section -->
+      <div class="admin-section">
+        <div class="admin-section-header">
+          <div class="admin-section-title">📥 Export Data</div>
+        </div>
+        <div style="padding:16px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-gold" onclick="exportExcel()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export All Products → Excel
+          </button>
+          <button class="btn btn-gold" onclick="exportCredentials()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Export Users & Credentials → Excel
+          </button>
+          <button class="btn btn-gold" onclick="exportFullExcel()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Export Full Report (All Sheets)
+          </button>
+        </div>
+      </div>
+
+      <!-- Users management -->
+      <div class="admin-section">
+        <div class="admin-section-header">
+          <div class="admin-section-title">👥 User Management</div>
+          <button class="btn btn-primary" style="padding:5px 12px;font-size:12px" onclick="openAddUserModal()">+ Add User</button>
+        </div>
+        <table class="users-table" style="width:100%;border-collapse:collapse">
+          <thead style="background:var(--surface2)">
+            <tr>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Name</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Role</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Password</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Products Assigned</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Products summary -->
+      <div class="admin-section">
+        <div class="admin-section-header">
+          <div class="admin-section-title">📦 All Products Overview</div>
+          <span style="font-size:12px;color:var(--text3)" id="admin-prod-count"></span>
+        </div>
+        <table style="width:100%;border-collapse:collapse">
+          <thead style="background:var(--surface2)">
+            <tr>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">ID</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Product</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Stage</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Status</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Members</th>
+              <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)">Item Code</th>
+            </tr>
+          </thead>
+          <tbody id="admin-prod-tbody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT PRODUCT MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Product</div>
+    <div class="field">
+      <label>Product Name *</label>
+      <input type="text" id="m-name" placeholder="e.g. Executive Chair Series A">
+    </div>
+    <div class="field">
+      <label>Stage</label>
+      <select id="m-stage">
+        <option>Research</option><option>Ideation</option><option>Basic 3D</option><option>Final 3D</option><option>Material Board</option><option>Render</option><option>Complete</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <select id="m-status">
+        <option value="pending">Pending</option>
+        <option value="active">In Progress</option>
+        <option value="done">Done</option>
+        <option value="blocked">Blocked</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Assign Team Members</label>
+      <div class="chip-row" id="modal-chips"></div>
+    </div>
+    <div class="field">
+      <label>Item Code <span style="color:var(--text3);font-weight:400">(fill after done)</span></label>
+      <input type="text" id="m-ic" placeholder="e.g. ITM-2024-001" style="font-family:'DM Mono',monospace">
+    </div>
+    <div class="modal-footer">
+      <button class="btn del-btn" id="modal-del-btn" onclick="deleteProduct()" style="display:none">Delete</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER MODAL -->
+<div class="modal-overlay" id="member-modal-overlay" onclick="if(event.target===this)closeMemberModal()">
+  <div class="modal" style="width:320px">
+    <div class="modal-title">Add Member to Product</div>
+    <div class="field">
+      <label>Select or type name</label>
+      <input type="text" id="add-m-input" placeholder="Type member name..." list="members-datalist">
+      <datalist id="members-datalist"></datalist>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeMemberModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmAddMember()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD USER MODAL (Admin only) -->
+<div class="modal-overlay" id="add-user-modal" onclick="if(event.target===this)closeAddUserModal()">
+  <div class="modal" style="width:360px">
+    <div class="modal-title" id="add-user-title">Add New User</div>
+    <div class="field">
+      <label>Name *</label>
+      <input type="text" id="au-name" placeholder="User's full name..." maxlength="30">
+    </div>
+    <div class="field">
+      <label>Password *</label>
+      <div class="pw-toggle">
+        <input type="password" id="au-pw" placeholder="Set a password...">
+        <button class="pw-eye" onclick="togglePw('au-pw',this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Role</label>
+      <select id="au-role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="err-msg" id="au-err" style="margin-bottom:10px">Name already exists</div>
+    <div class="modal-footer">
+      <button class="btn del-btn" id="au-del-btn" onclick="deleteUser()" style="display:none">Delete User</button>
+      <button class="btn" onclick="closeAddUserModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div class="modal-overlay" id="chpw-modal" onclick="if(event.target===this)closeChpwModal()">
+  <div class="modal" style="width:320px">
+    <div class="modal-title">Change Password</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:1rem" id="chpw-for"></div>
+    <div class="field">
+      <label>New Password *</label>
+      <div class="pw-toggle">
+        <input type="password" id="chpw-input" placeholder="New password...">
+        <button class="pw-eye" onclick="togglePw('chpw-input',this)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeChpwModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveChpw()">Update</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONSTANTS =====
+const STAGES = ['Research','Ideation','Basic 3D','Final 3D','Material Board','Render','Complete'];
+const STATUSES = ['pending','active','done','blocked'];
+const STATUS_LABELS = {pending:'Pending', active:'In Progress', done:'Done', blocked:'Blocked'};
+const STAGE_CLASSES = {
+  'Research':'s-research','Ideation':'s-ideation','Basic 3D':'s-basic3d',
+  'Final 3D':'s-final3d','Material Board':'s-material','Render':'s-render','Complete':'s-complete'
+};
+const COLORS = ['#a395f5','#3ecf8e','#f0a035','#f48fb1','#67d4fa','#c084fc','#fb8585','#80cbc4','#ffcc80'];
+const TCOLORS = ['#1e1a3e','#0a2e1f','#3d2800','#3e1a26','#0c2d3e','#2d1740','#3e0d0d','#0d2e2b','#3d3000'];
+
+// ===== GOOGLE APPS SCRIPT CLOUD STORAGE =====
+// Paste your Google Apps Script Web App URL below after setup
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzrnfjU7QFRTRU3APjJYV6V-n2LrO6zTXITHdsybFZoKyENcAaPGbd0lS0azBReee1wNw/exec';
+
+// ===== STATE =====
+let products = [];
+let members = [];
+let users = [];
+let currentUser = null;
+let isAdmin = false;
+let filtered = [];
+let page = 1;
+const PER_PAGE = 20;
+let editingId = null;
+let editingUserId = null;
+let addMemberForId = null;
+let chpwForName = null;
+let autoRefreshTimer = null;
+let _saving = false;
+
+// ===== CLOUD STORAGE HELPERS =====
+function isConfigured() {
+  return GAS_URL !== 'YOUR_GAS_URL_HERE' && GAS_URL !== '';
+}
+
+async function cloudGet() {
+  if (!isConfigured()) {
+    return {
+      products: JSON.parse(localStorage.getItem('dt4_products') || '[]'),
+      members: JSON.parse(localStorage.getItem('dt4_members') || '[]'),
+      users: JSON.parse(localStorage.getItem('dt4_users') || '[]'),
+    };
+  }
+  const res = await fetch(GAS_URL + '?action=get', { method: 'GET' });
+  if (!res.ok) throw new Error('Cloud load failed: ' + res.status);
+  const data = await res.json();
+  return data;
+}
+
+async function cloudSet(data) {
+  if (!isConfigured()) {
+    localStorage.setItem('dt4_products', JSON.stringify(data.products));
+    localStorage.setItem('dt4_members', JSON.stringify(data.members));
+    localStorage.setItem('dt4_users', JSON.stringify(data.users));
+    return;
+  }
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ action: 'set', data })
+  });
+  if (!res.ok) throw new Error('Cloud save failed: ' + res.status);
+}
+
+async function saveAll() {
+  if (_saving) return;
+  _saving = true;
+  try { await cloudSet({ products, members, users }); }
+  catch(e) { toast('Save error! Check GAS URL.', 'err'); console.error(e); }
+  _saving = false;
+}
+async function saveP() { await saveAll(); }
+async function saveM() { await saveAll(); }
+async function saveU() { await saveAll(); }
+
+// ===== LOAD =====
+async function load() {
+  try {
+    const data = await cloudGet();
+    products = data.products || [];
+    members = data.members || [];
+    users = data.users || [];
+  } catch(e) {
+    products = []; members = []; users = [];
+    if (isConfigured()) toast('Cloud load failed!', 'err');
+  }
+  ensureDefaultAdmin();
+}
+
+async function reload() {
+  try {
+    const data = await cloudGet();
+    products = data.products || [];
+    members = data.members || [];
+    if (data.users && data.users.length) users = data.users;
+  } catch(e) { /* silent */ }
+  updateMemberFilter();
+  applyFilters();
+  if(isAdmin) renderAdminPanel();
+  document.getElementById('last-refresh-label').textContent = '· Last refresh: ' + new Date().toLocaleTimeString();
+}
+
+function ensureDefaultAdmin() {
+  if (!users.find(u => u.role === 'admin')) {
+    users.push({ name: 'Admin', password: 'admin123', role: 'admin' });
+    saveU();
+  }
+  users.forEach(u => { if (!members.includes(u.name)) members.push(u.name); });
+}
+
+// ===== HELPERS =====
+function getMC(name) {
+  const i = members.indexOf(name);
+  return { bg: COLORS[i % COLORS.length], tc: TCOLORS[i % TCOLORS.length] };
+}
+function initials(n) { return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = type === 'err' ? 'rgba(240,82,82,0.4)' : '';
+  t.style.color = type === 'err' ? 'var(--red)' : '';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function togglePw(id, btn) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.style.opacity = el.type === 'text' ? '1' : '0.5';
+}
+
+// ===== AUTO REFRESH =====
+function startAutoRefresh() {
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+  autoRefreshTimer = setInterval(reload, 15000);
+}
+function manualRefresh() { reload(); toast('Refreshed!'); }
+
+// ===== LOGIN SYSTEM =====
+function switchLoginTab(tab) {
+  document.getElementById('loginTab-userlist').style.display = tab === 'userlist' ? '' : 'none';
+  document.getElementById('loginTab-password').style.display = tab === 'password' ? '' : 'none';
+  document.getElementById('tab-userlist').classList.toggle('active', tab === 'userlist');
+  document.getElementById('tab-password').classList.toggle('active', tab === 'password');
+}
+
+function renderLogin() {
+  const list = document.getElementById('login-list');
+  // Show all users from users list
+  const allUsers = users.filter(u => u.name);
+  list.innerHTML = allUsers.length === 0 
+    ? '<div style="text-align:center;color:var(--text3);font-size:13px;padding:1rem">No users yet. Create one below.</div>'
+    : allUsers.map(u => {
+      const c = getMC(u.name);
+      const isAdm = u.role === 'admin';
+      return `<button class="login-user-btn ${isAdm?'admin-user':''}" onclick="selectUserLogin('${u.name.replace(/'/g,"\\'")}')">
+        <div class="user-av" style="background:${c.bg};color:${c.tc};width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0">${initials(u.name)}</div>
+        <span style="flex:1">${u.name}</span>
+        ${isAdm ? '<span style="font-size:10px;color:var(--gold);background:var(--gold-bg);border:1px solid rgba(240,192,64,0.3);padding:1px 7px;border-radius:8px">ADMIN</span>' : ''}
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:0.3"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>`;
+    }).join('');
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('main-app').style.display = 'none';
+}
+
+// Clicking a user in list - prefill their name in password tab
+function selectUserLogin(name) {
+  document.getElementById('login-username').value = name;
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-err').classList.remove('show');
+  switchLoginTab('password');
+}
+
+function showSetPassword() {
+  const name = document.getElementById('new-name-input').value.trim();
+  if (!name) { document.getElementById('new-name-input').focus(); return; }
+  document.getElementById('set-pw-row').style.display = '';
+  document.getElementById('new-pw-input').focus();
+}
+
+async function addAndLogin() {
+  const name = document.getElementById('new-name-input').value.trim();
+  const pw = document.getElementById('new-pw-input').value.trim();
+  if (!name) return;
+  if (!pw) { document.getElementById('new-err').classList.add('show'); return; }
+  document.getElementById('new-err').classList.remove('show');
+  if (users.find(u => u.name.toLowerCase() === name.toLowerCase())) {
+    toast('Name already taken. Please sign in.', 'err'); return;
+  }
+  users.push({ name, password: pw, role: 'user' });
+  if (!members.includes(name)) members.push(name);
+  await saveU(); await saveM();
+  loginAs(name, false);
+}
+
+function doLogin() {
+  const username = document.getElementById('login-username').value.trim();
+  const pw = document.getElementById('login-password').value;
+  const user = users.find(u => u.name.toLowerCase() === username.toLowerCase() && u.password === pw);
+  if (!user) { document.getElementById('login-err').classList.add('show'); return; }
+  document.getElementById('login-err').classList.remove('show');
+  loginAs(user.name, user.role === 'admin');
+}
+
+function loginAs(name, admin) {
+  currentUser = name;
+  isAdmin = admin;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  const c = getMC(name);
+  document.getElementById('header-av').style.cssText = `background:${c.bg};color:${c.tc};width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600`;
+  document.getElementById('header-av').textContent = initials(name);
+  document.getElementById('header-name').textContent = name;
+  document.getElementById('admin-badge').style.display = admin ? 'inline-flex' : 'none';
+  document.getElementById('admin-tab-btn').style.display = admin ? '' : 'none';
+  document.getElementById('add-product-btn').style.display = '';
+  document.getElementById('last-refresh-label').textContent = '· Last refresh: ' + new Date().toLocaleTimeString();
+  // Show cloud status
+  if (!isConfigured()) {
+    document.getElementById('setup-banner').style.display = 'flex';
+    document.getElementById('cloud-status-icon').textContent = '💾';
+    document.getElementById('cloud-status-text').textContent = 'Local mode – set GAS_URL to sync across devices';
+  } else {
+    document.getElementById('setup-banner').style.display = 'none';
+    document.getElementById('cloud-status-icon').textContent = '☁️';
+    document.getElementById('cloud-status-text').textContent = 'Google Sheets sync active – Auto-refresh every 15s';
+  }
+  updateMemberFilter();
+  applyFilters();
+  startAutoRefresh();
+}
+
+function logout() {
+  currentUser = null; isAdmin = false;
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+  renderLogin();
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.getElementById('tab-tracker').style.display = tab === 'tracker' ? '' : 'none';
+  document.getElementById('tab-admin').style.display = tab === 'admin' ? '' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  if (tab === 'admin') renderAdminPanel();
+}
+
+// ===== FILTERS =====
+function updateMemberFilter() {
+  const sel = document.getElementById('f-member');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">All Members</option>' + members.map(m => `<option>${m}</option>`).join('');
+}
+
+function applyFilters() {
+  page = 1;
+  const s = (document.getElementById('f-search')||{value:''}).value.toLowerCase();
+  const m = (document.getElementById('f-member')||{value:''}).value;
+  const st = (document.getElementById('f-stage')||{value:''}).value;
+  const ss = (document.getElementById('f-status')||{value:''}).value;
+  filtered = products.filter(p => {
+    if (s && !p.name.toLowerCase().includes(s) && !(p.itemCode||'').toLowerCase().includes(s)) return false;
+    if (m && !(p.members||[]).includes(m)) return false;
+    if (st && p.stage !== st) return false;
+    if (ss && p.status !== ss) return false;
+    return true;
+  });
+  renderStats();
+  renderTable();
+}
+
+function clearFilters() {
+  ['f-search','f-member','f-stage','f-status'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  applyFilters();
+}
+
+function changePage(d) {
+  const max = Math.ceil(filtered.length / PER_PAGE) || 1;
+  page = Math.max(1, Math.min(max, page + d));
+  renderTable();
+}
+
+// ===== STATS =====
+function renderStats() {
+  const total = products.length;
+  const done = products.filter(p => p.status === 'done').length;
+  const blocked = products.filter(p => p.status === 'blocked').length;
+  const active = products.filter(p => p.status === 'active').length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat"><div class="stat-label">Total Products</div><div class="stat-val">${total}</div><div class="stat-sub">in tracker</div></div>
+    <div class="stat"><div class="stat-label">Completed</div><div class="stat-val" style="color:var(--green)">${done}</div><div class="stat-sub">${pct}% of total</div></div>
+    <div class="stat"><div class="stat-label">In Progress</div><div class="stat-val" style="color:var(--accent2)">${active}</div><div class="stat-sub">active work</div></div>
+    <div class="stat"><div class="stat-label">Blocked</div><div class="stat-val" style="color:${blocked>0?'var(--red)':'var(--text2)'}">${blocked}</div><div class="stat-sub">${blocked>0?'needs attention':'all clear'}</div></div>
+    <div class="stat"><div class="stat-label">Team Size</div><div class="stat-val">${members.length}</div><div class="stat-sub">members</div></div>
+  `;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = pct + '% complete';
+}
+
+// ===== TABLE =====
+function renderTable() {
+  const max = Math.ceil(filtered.length / PER_PAGE) || 1;
+  const slice = filtered.slice((page-1)*PER_PAGE, page*PER_PAGE);
+  document.getElementById('pager-info').textContent = `Showing ${slice.length} of ${filtered.length} products`;
+  document.getElementById('btn-prev').disabled = page <= 1;
+  document.getElementById('btn-next').disabled = page >= max;
+
+  document.getElementById('tbl-body').innerHTML = slice.map(p => {
+    const sc = STAGE_CLASSES[p.stage] || 's-research';
+    const stSt = p.status === 'done' ? 'st-done' : p.status === 'active' ? 'st-active' : p.status === 'blocked' ? 'st-blocked' : 'st-pending';
+    const doneN = p.status === 'done' ? 6 : Math.max(0, STAGES.indexOf(p.stage));
+    const pct = Math.round(doneN / 6 * 100);
+    const progColor = p.status === 'blocked' ? 'var(--red)' : p.status === 'done' ? 'var(--green)' : 'var(--accent)';
+    const chips = (p.members||[]).map(m => {
+      const c = getMC(m);
+      return `<span class="m-chip" style="background:${c.bg}22;color:${c.bg};border:1px solid ${c.bg}44">
+        ${initials(m)} ${m}
+        <span class="remove" onclick="removeMember(${p.id},'${m}')" title="Remove">×</span>
+      </span>`;
+    }).join('');
+    const icEmpty = !p.itemCode;
+    const icDisplay = icEmpty ? '' : p.itemCode;
+
+    return `<tr class="data-row">
+      <td><div class="cell" style="color:var(--text3);font-size:12px;font-family:'DM Mono',monospace">${String(p.id).padStart(3,'0')}</div></td>
+      <td><div class="cell">
+        <span class="editable" contenteditable="true" data-id="${p.id}" data-field="name"
+          onblur="saveField(${p.id},'name',this.textContent.trim())"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"
+          style="font-weight:500;min-width:80px">${p.name}</span>
+      </div></td>
+      <td><div class="cell">
+        <button class="stage-badge ${sc}" onclick="cycleStage(${p.id})" title="Click to advance stage">${p.stage}</button>
+      </div></td>
+      <td><div class="cell">
+        <span class="status-label ${stSt}" onclick="cycleStatus(${p.id})" title="Click to change status" style="cursor:pointer">
+          <span class="status-dot"></span>${STATUS_LABELS[p.status]}
+        </span>
+      </div></td>
+      <td><div class="cell">
+        <div class="member-chips">
+          ${chips}
+          <div class="add-member-btn" onclick="openAddMember(${p.id})" title="Add member">+</div>
+        </div>
+      </div></td>
+      <td><div class="cell">
+        ${p.status === 'done' ?
+          `<span class="item-code-cell" contenteditable="true" data-empty="${icEmpty}"
+            onblur="saveField(${p.id},'itemCode',this.textContent.trim());this.dataset.empty=!this.textContent.trim()"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"
+            data-placeholder="Enter code...">${icDisplay}</span>` :
+          `<span style="font-size:11px;color:var(--text3)">After done</span>`
+        }
+      </div></td>
+      <td><div class="cell">
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div class="prog-mini"><div class="prog-mini-fill" style="width:${pct}%;background:${progColor}"></div></div>
+          <span style="font-size:10px;color:var(--text3)">${pct}%</span>
+        </div>
+      </div></td>
+      <td><div class="cell">
+        <button class="btn" style="padding:4px 8px;font-size:11px" onclick="openEdit(${p.id})" title="Edit">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+      </div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" style="text-align:center;padding:3rem;color:var(--text3)">No products found</td></tr>`;
+}
+
+// ===== INLINE SAVE =====
+async function saveField(id, field, val) {
+  if (!currentUser) return;
+  const p = products.find(x => x.id === id);
+  if (!p || p[field] === val) return;
+  p[field] = val;
+  await saveP();
+  renderStats();
+  toast('Saved!');
+}
+
+// ===== STAGE/STATUS CYCLE =====
+async function cycleStage(id) {
+  if (!currentUser) return;
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const i = STAGES.indexOf(p.stage);
+  p.stage = STAGES[(i + 1) % STAGES.length];
+  const today = fmtDate(new Date());
+  if (p.stage === 'Complete') { p.status = 'done'; if (!p.completionDate) p.completionDate = today; }
+  else if (p.status === 'done') { p.status = 'active'; p.completionDate = ''; }
+  await saveP();
+  applyFilters();
+}
+
+async function cycleStatus(id) {
+  if (!currentUser) return;
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const i = STATUSES.indexOf(p.status);
+  p.status = STATUSES[(i + 1) % STATUSES.length];
+  const today = fmtDate(new Date());
+  if (p.status === 'done' && !p.completionDate) p.completionDate = today;
+  if (p.status !== 'done') p.completionDate = '';
+  await saveP();
+  applyFilters();
+}
+
+// ===== REMOVE MEMBER =====
+async function removeMember(id, name) {
+  if (!currentUser) return;
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  p.members = (p.members || []).filter(m => m !== name);
+  await saveP();
+  applyFilters();
+}
+
+// ===== ADD MEMBER INLINE =====
+function openAddMember(id) {
+  if (!currentUser) return;
+  addMemberForId = id;
+  const dl = document.getElementById('members-datalist');
+  dl.innerHTML = members.map(m => `<option value="${m}">`).join('');
+  document.getElementById('add-m-input').value = '';
+  document.getElementById('member-modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('add-m-input').focus(), 100);
+}
+function closeMemberModal() {
+  document.getElementById('member-modal-overlay').classList.remove('open');
+  addMemberForId = null;
+}
+async function confirmAddMember() {
+  const name = document.getElementById('add-m-input').value.trim();
+  if (!name) return;
+  const p = products.find(x => x.id === addMemberForId);
+  if (!p) return;
+  if (!(p.members||[]).includes(name)) {
+    p.members = [...(p.members||[]), name];
+    if (!members.includes(name)) { members.push(name); await saveM(); updateMemberFilter(); }
+    await saveP();
+  }
+  closeMemberModal();
+  applyFilters();
+  toast(`${name} added!`);
+}
+
+// ===== PRODUCT MODAL =====
+function openAddModal() {
+  if (!currentUser) return;
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add Product';
+  document.getElementById('m-name').value = '';
+  document.getElementById('m-stage').value = 'Research';
+  document.getElementById('m-status').value = 'pending';
+  document.getElementById('m-ic').value = '';
+  document.getElementById('modal-del-btn').style.display = 'none';
+  renderModalChips([]);
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('m-name').focus(), 100);
+}
+
+function openEdit(id) {
+  if (!currentUser) return;
+  editingId = id;
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('modal-title').textContent = 'Edit Product';
+  document.getElementById('m-name').value = p.name;
+  document.getElementById('m-stage').value = p.stage;
+  document.getElementById('m-status').value = p.status;
+  document.getElementById('m-ic').value = p.itemCode || '';
+  document.getElementById('modal-del-btn').style.display = 'flex';
+  renderModalChips(p.members || []);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function renderModalChips(selected) {
+  document.getElementById('modal-chips').innerHTML = members.map(m => {
+    const sel = selected.includes(m) ? 'active' : '';
+    return `<button class="m-chip-sel ${sel}" onclick="this.classList.toggle('active')">${m}</button>`;
+  }).join('') + `<button class="m-chip-sel" style="border-style:dashed" onclick="promptNewMember()">+ New</button>`;
+}
+
+function promptNewMember() {
+  const name = prompt('New member name:');
+  if (!name || !name.trim()) return;
+  if (!members.includes(name.trim())) members.push(name.trim());
+  const sel = Array.from(document.querySelectorAll('.m-chip-sel.active')).map(c => c.textContent);
+  renderModalChips([...sel, name.trim()]);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null;
+}
+
+async function saveProduct() {
+  if (!currentUser) return;
+  const name = document.getElementById('m-name').value.trim();
+  if (!name) { toast('Product name required!', 'err'); return; }
+  const stage = document.getElementById('m-stage').value;
+  const status = document.getElementById('m-status').value;
+  const mems = Array.from(document.querySelectorAll('.m-chip-sel.active')).map(c => c.textContent.trim()).filter(t => t !== '+ New');
+  const ic = document.getElementById('m-ic').value.trim();
+  let changed = false;
+  mems.forEach(m => { if (!members.includes(m)) { members.push(m); changed = true; }});
+  if (changed) { await saveM(); updateMemberFilter(); }
+  const today = fmtDate(new Date());
+  if (editingId) {
+    const p = products.find(x => x.id === editingId);
+    if (p) {
+      const wasDone = p.status === 'done';
+      const nowDone = status === 'done';
+      Object.assign(p, { name, stage, status, members: mems, itemCode: ic });
+      if (!wasDone && nowDone && !p.completionDate) p.completionDate = today;
+      if (wasDone && !nowDone) p.completionDate = '';
+    }
+  } else {
+    const newId = products.length ? Math.max(...products.map(x => x.id)) + 1 : 1;
+    const completionDate = status === 'done' ? today : '';
+    products.push({ id: newId, name, stage, status, members: mems, itemCode: ic, addedDate: today, completionDate });
+  }
+  await saveP();
+  closeModal();
+  applyFilters();
+  toast(editingId ? 'Product updated!' : 'Product added!');
+}
+
+async function deleteProduct() {
+  if (!currentUser || !editingId) return;
+  if (!confirm('Delete this product?')) return;
+  products = products.filter(x => x.id !== editingId);
+  await saveP();
+  closeModal();
+  applyFilters();
+  toast('Deleted.');
+}
+
+// ===== ADMIN PANEL =====
+function renderAdminPanel() {
+  renderUsersTable();
+  renderAdminProducts();
+}
+
+function renderUsersTable() {
+  const tbody = document.getElementById('users-tbody');
+  tbody.innerHTML = users.map((u, i) => {
+    const c = getMC(u.name);
+    const assignedCount = products.filter(p => (p.members||[]).includes(u.name)).length;
+    return `<tr style="border-bottom:1px solid var(--border)">
+      <td><div class="cell" style="padding:10px 14px;display:flex;align-items:center;gap:8px">
+        <div style="width:26px;height:26px;border-radius:50%;background:${c.bg};color:${c.tc};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0">${initials(u.name)}</div>
+        <span style="font-size:13px;font-weight:500">${u.name}</span>
+      </div></td>
+      <td><div class="cell" style="padding:10px 14px">
+        ${u.role === 'admin' 
+          ? '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(240,192,64,0.3)">Admin</span>'
+          : '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:var(--surface3);color:var(--text2)">User</span>'
+        }
+      </div></td>
+      <td><div class="cell" style="padding:10px 14px">
+        <span style="font-family:'DM Mono',monospace;font-size:12px;background:var(--surface2);padding:3px 8px;border-radius:4px;border:1px solid var(--border)">${u.password}</span>
+      </div></td>
+      <td><div class="cell" style="padding:10px 14px;font-size:13px;color:var(--text2)">${assignedCount} products</div></td>
+      <td><div class="cell" style="padding:10px 14px;display:flex;gap:6px">
+        <button class="btn" style="padding:4px 10px;font-size:11px" onclick="openChpwModal('${u.name.replace(/'/g,"\\'")}')">Change PW</button>
+        <button class="btn" style="padding:4px 10px;font-size:11px" onclick="openEditUser(${i})">Edit</button>
+      </div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">No users yet</td></tr>`;
+}
+
+function renderAdminProducts() {
+  document.getElementById('admin-prod-count').textContent = products.length + ' total';
+  const tbody = document.getElementById('admin-prod-tbody');
+  tbody.innerHTML = products.map(p => {
+    const sc = STAGE_CLASSES[p.stage] || 's-research';
+    const stSt = p.status === 'done' ? 'st-done' : p.status === 'active' ? 'st-active' : p.status === 'blocked' ? 'st-blocked' : 'st-pending';
+    return `<tr style="border-bottom:1px solid var(--border)">
+      <td style="padding:8px 14px;font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)">${String(p.id).padStart(3,'0')}</td>
+      <td style="padding:8px 14px;font-size:13px;font-weight:500">${p.name}</td>
+      <td style="padding:8px 14px"><span class="stage-badge ${sc}" style="cursor:default">${p.stage}</span></td>
+      <td style="padding:8px 14px"><span class="status-label ${stSt}" style="cursor:default"><span class="status-dot"></span>${STATUS_LABELS[p.status]}</span></td>
+      <td style="padding:8px 14px;font-size:12px;color:var(--text2)">${(p.members||[]).join(', ') || '—'}</td>
+      <td style="padding:8px 14px;font-family:'DM Mono',monospace;font-size:12px;color:var(--green)">${p.itemCode || '—'}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">No products yet</td></tr>`;
+}
+
+// ===== USER MANAGEMENT =====
+function openAddUserModal() {
+  editingUserId = null;
+  document.getElementById('add-user-title').textContent = 'Add New User';
+  document.getElementById('au-name').value = '';
+  document.getElementById('au-pw').value = '';
+  document.getElementById('au-role').value = 'user';
+  document.getElementById('au-err').classList.remove('show');
+  document.getElementById('au-del-btn').style.display = 'none';
+  document.getElementById('au-name').removeAttribute('disabled');
+  document.getElementById('add-user-modal').classList.add('open');
+  setTimeout(() => document.getElementById('au-name').focus(), 100);
+}
+
+function openEditUser(idx) {
+  editingUserId = idx;
+  const u = users[idx];
+  document.getElementById('add-user-title').textContent = 'Edit User';
+  document.getElementById('au-name').value = u.name;
+  document.getElementById('au-name').setAttribute('disabled','true');
+  document.getElementById('au-pw').value = u.password;
+  document.getElementById('au-role').value = u.role;
+  document.getElementById('au-err').classList.remove('show');
+  document.getElementById('au-del-btn').style.display = '';
+  document.getElementById('add-user-modal').classList.add('open');
+}
+
+function closeAddUserModal() {
+  document.getElementById('add-user-modal').classList.remove('open');
+  editingUserId = null;
+}
+
+async function saveUser() {
+  const name = document.getElementById('au-name').value.trim();
+  const pw = document.getElementById('au-pw').value.trim();
+  const role = document.getElementById('au-role').value;
+  if (!name || !pw) { toast('Name and password required!', 'err'); return; }
+  
+  if (editingUserId !== null) {
+    users[editingUserId].password = pw;
+    users[editingUserId].role = role;
+  } else {
+    if (users.find(u => u.name.toLowerCase() === name.toLowerCase())) {
+      document.getElementById('au-err').classList.add('show');
+      return;
+    }
+    users.push({ name, password: pw, role });
+    if (!members.includes(name)) members.push(name);
+    await saveM();
+  }
+  await saveU();
+  closeAddUserModal();
+  renderAdminPanel();
+  updateMemberFilter();
+  toast(editingUserId !== null ? 'User updated!' : 'User added!');
+}
+
+async function deleteUser() {
+  if (editingUserId === null) return;
+  const u = users[editingUserId];
+  if (u.role === 'admin' && users.filter(x => x.role === 'admin').length <= 1) {
+    toast('Cannot delete the only admin!', 'err'); return;
+  }
+  if (!confirm(`Delete user "${u.name}"?`)) return;
+  users.splice(editingUserId, 1);
+  await saveU();
+  closeAddUserModal();
+  renderAdminPanel();
+  toast('User deleted.');
+}
+
+// ===== CHANGE PASSWORD =====
+function openChpwModal(name) {
+  chpwForName = name;
+  document.getElementById('chpw-for').textContent = `Changing password for: ${name}`;
+  document.getElementById('chpw-input').value = '';
+  document.getElementById('chpw-modal').classList.add('open');
+  setTimeout(() => document.getElementById('chpw-input').focus(), 100);
+}
+function closeChpwModal() {
+  document.getElementById('chpw-modal').classList.remove('open');
+  chpwForName = null;
+}
+async function saveChpw() {
+  const pw = document.getElementById('chpw-input').value.trim();
+  if (!pw) { toast('Enter a new password', 'err'); return; }
+  const u = users.find(x => x.name === chpwForName);
+  if (!u) return;
+  u.password = pw;
+  await saveU();
+  closeChpwModal();
+  renderUsersTable();
+  toast('Password updated!');
+}
+
+// ===== EXCEL EXPORT =====
+function fmtDate(d) {
+  return `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+}
+
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+  const rows = [
+    ['ID', 'Product Name', 'Stage', 'Status', 'Team Members', 'Item Code', 'Progress %', 'Added Date', 'Completion Date'],
+    ...products.map(p => {
+      const doneN = p.status === 'done' ? 6 : Math.max(0, STAGES.indexOf(p.stage));
+      const pct = Math.round(doneN / 6 * 100);
+      return [
+        String(p.id).padStart(3,'0'),
+        p.name,
+        p.stage,
+        STATUS_LABELS[p.status] || p.status,
+        (p.members||[]).join(', '),
+        p.itemCode || '',
+        pct + '%',
+        p.addedDate || '',
+        p.completionDate || ''
+      ];
+    })
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [8,30,18,14,30,18,12,14,16].map(w => ({wch: w}));
+  XLSX.utils.book_append_sheet(wb, ws, 'Products');
+  XLSX.writeFile(wb, `design_tracker_products_${dateStr()}.xlsx`);
+  toast('Products exported to Excel!');
+}
+
+function exportCredentials() {
+  const wb = XLSX.utils.book_new();
+  const rows = [
+    ['Name', 'Role', 'Password', 'Products Assigned'],
+    ...users.map(u => [
+      u.name,
+      u.role,
+      u.password,
+      products.filter(p => (p.members||[]).includes(u.name)).map(p => p.name).join(', ')
+    ])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [20,10,20,50].map(w => ({wch: w}));
+  XLSX.utils.book_append_sheet(wb, ws, 'Users & Credentials');
+  XLSX.writeFile(wb, `design_tracker_users_${dateStr()}.xlsx`);
+  toast('Users & credentials exported!');
+}
+
+function exportFullExcel() {
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Products
+  const prodRows = [
+    ['ID', 'Product Name', 'Stage', 'Status', 'Team Members', 'Item Code', 'Progress %', 'Added Date', 'Completion Date'],
+    ...products.map(p => {
+      const doneN = p.status === 'done' ? 6 : Math.max(0, STAGES.indexOf(p.stage));
+      const pct = Math.round(doneN / 6 * 100);
+      return [
+        String(p.id).padStart(3,'0'), p.name, p.stage,
+        STATUS_LABELS[p.status] || p.status,
+        (p.members||[]).join(', '), p.itemCode || '', pct + '%',
+        p.addedDate || '', p.completionDate || ''
+      ];
+    })
+  ];
+  const ws1 = XLSX.utils.aoa_to_sheet(prodRows);
+  ws1['!cols'] = [8,30,18,14,30,18,12,14,16].map(w => ({wch: w}));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Products');
+
+  // Sheet 2: Users & Credentials
+  const userRows = [
+    ['Name', 'Role', 'Password', 'Products Assigned'],
+    ...users.map(u => [
+      u.name, u.role, u.password,
+      products.filter(p => (p.members||[]).includes(u.name)).map(p => p.name).join(', ')
+    ])
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(userRows);
+  ws2['!cols'] = [20,10,20,50].map(w => ({wch: w}));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Users & Credentials');
+
+  // Sheet 3: Summary
+  const done = products.filter(p => p.status === 'done').length;
+  const blocked = products.filter(p => p.status === 'blocked').length;
+  const active = products.filter(p => p.status === 'active').length;
+  const pending = products.filter(p => p.status === 'pending').length;
+  const total = products.length;
+  const summaryRows = [
+    ['Metric', 'Value'],
+    ['Total Products', total],
+    ['Completed', done],
+    ['In Progress', active],
+    ['Blocked', blocked],
+    ['Pending', pending],
+    ['Completion Rate', total ? Math.round(done/total*100) + '%' : '0%'],
+    ['Total Team Members', members.length],
+    ['Export Date', new Date().toLocaleString()],
+  ];
+  const ws3 = XLSX.utils.aoa_to_sheet(summaryRows);
+  ws3['!cols'] = [25, 20].map(w => ({wch: w}));
+  XLSX.utils.book_append_sheet(wb, ws3, 'Summary');
+
+  XLSX.writeFile(wb, `design_tracker_full_export_${dateStr()}.xlsx`);
+  toast('Full report exported!');
+}
+
+function dateStr() {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ===== INIT =====
+(async () => {
+  await load();
+  renderLogin();
+})();
+
+document.getElementById('new-name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') showSetPassword();
+});
+document.getElementById('add-m-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmAddMember();
+});
+</script>
+</body>
+</html>
